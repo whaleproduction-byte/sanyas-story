@@ -1,0 +1,30 @@
+name: Import reviewed source snapshot
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/import-source.yml]
+permissions:
+  contents: write
+jobs:
+  import:
+    timeout-minutes: 8
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and verify public source
+        run: |
+          set -eu
+          unzip -q source-import.zip
+          test -f AI_WORKLOG.md
+          test ! -e public/assets/resume.pdf
+          test ! -e public/assets/resume-preview
+          npm ci --no-audit --no-fund
+          npm run build
+      - name: Commit reviewed source
+        run: |
+          git rm source-import.zip
+          git add -A
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Publish Sanya’s Story source and AI worklog"
+          git push origin HEAD:main
